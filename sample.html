@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retail Analytics Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0b0c0f;
+    --bg2: #111318;
+    --bg3: #181b22;
+    --surface: #1e2230;
+    --surface2: #252a3a;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --accent: #5b8af0;
+    --accent2: #3de89e;
+    --accent3: #f06b5b;
+    --accent4: #c47af5;
+    --accent5: #f5c842;
+    --text: #e8eaf2;
+    --text2: #8b90a8;
+    --text3: #555c78;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(91,138,240,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,138,240,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11,12,15,0.92);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent4));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .header-meta {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* MAIN LAYOUT */
+  .layout {
+    display: flex;
+    min-height: calc(100vh - 64px);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 0;
+    position: sticky;
+    top: 64px;
+    height: calc(100vh - 64px);
+    overflow-y: auto;
+  }
+
+  .sidebar-section {
+    padding: 0 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .sidebar-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 0 0.75rem;
+    margin-bottom: 8px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 400;
+    color: var(--text2);
+    transition: all 0.15s;
+    margin-bottom: 2px;
+    border: 1px solid transparent;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+  }
+
+  .nav-item:hover {
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .nav-item.active {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border2);
+  }
+
+  .nav-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .nav-item.active .nav-icon { color: var(--accent); }
+
+  .nav-badge {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    background: var(--surface2);
+    color: var(--text3);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* CONTENT */
+  .content {
+    flex: 1;
+    padding: 2rem;
+    overflow-x: hidden;
+  }
+
+  .page { display: none; }
+  .page.active {
+    display: block;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* PAGE HEADER */
+  .page-header {
+    margin-bottom: 1.5rem;
+  }
+
+  .page-title {
+    font-family: var(--font-head);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .page-sub {
+    font-size: 13px;
+    color: var(--text3);
+    font-family: var(--font-mono);
+  }
+
+  /* METRIC CARDS */
+  .metric-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .metric-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .metric-card:hover { border-color: var(--border2); }
+
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+  }
+
+  .metric-card.blue::before { background: var(--accent); }
+  .metric-card.green::before { background: var(--accent2); }
+  .metric-card.red::before { background: var(--accent3); }
+  .metric-card.purple::before { background: var(--accent4); }
+  .metric-card.yellow::before { background: var(--accent5); }
+
+  .metric-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+
+  .metric-value {
+    font-family: var(--font-head);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .metric-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+    font-family: var(--font-mono);
+  }
+
+  /* CHART CARD */
+  .chart-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    transition: border-color 0.2s;
+  }
+
+  .chart-card:hover { border-color: var(--border2); }
+
+  .chart-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+
+  .chart-title {
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .chart-tag {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  @media (max-width: 900px) {
+    .two-col { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .content { padding: 1rem; }
+  }
+
+  /* TABLE */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .data-table th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text3);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    font-size: 12.5px;
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface); color: var(--text); }
+
+  .rank-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text3);
+    min-width: 24px;
+  }
+
+  .bar-inline-wrap { display: flex; align-items: center; gap: 8px; }
+  .bar-inline {
+    height: 4px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .pill {
+    display: inline-block;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid;
+  }
+
+  .pill.up { color: var(--accent2); border-color: rgba(61,232,158,0.25); background: rgba(61,232,158,0.08); }
+  .pill.down { color: var(--accent3); border-color: rgba(240,107,91,0.25); background: rgba(240,107,91,0.08); }
+
+  /* OVERVIEW HERO */
+  .hero-banner {
+    background: linear-gradient(135deg, rgba(91,138,240,0.08) 0%, rgba(196,122,245,0.06) 100%);
+    border: 1px solid rgba(91,138,240,0.2);
+    border-radius: 14px;
+    padding: 1.5rem 2rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .hero-text h2 {
+    font-family: var(--font-head);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .hero-text p {
+    font-size: 13px;
+    color: var(--text2);
+    font-family: var(--font-mono);
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 2rem;
+  }
+
+  .hero-stat {
+    text-align: center;
+  }
+
+  .hero-stat .val {
+    font-family: var(--font-head);
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -1px;
+  }
+
+  .hero-stat .lbl {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* MOBILE NAV */
+  .mobile-nav {
+    display: none;
+    padding: 0 1rem 1rem;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mobile-nav-btn {
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text2);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    transition: all 0.15s;
+  }
+
+  .mobile-nav-btn.active {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: var(--accent);
+  }
+
+  @media (max-width: 900px) {
+    .mobile-nav { display: flex; }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-mark">R</div>
+    RetailIQ
+  </div>
+  <div class="header-meta">
+    <div class="status-dot"></div>
+    Online Retail Dataset &nbsp;·&nbsp; R Analysis Pipeline &nbsp;·&nbsp; 2010–2011
+  </div>
+</header>
+
+<div class="mobile-nav" id="mobileNav">
+  <button class="mobile-nav-btn active" onclick="navigate('overview',this)">Overview</button>
+  <button class="mobile-nav-btn" onclick="navigate('country',this)">Countries</button>
+  <button class="mobile-nav-btn" onclick="navigate('customers',this)">Customers</button>
+  <button class="mobile-nav-btn" onclick="navigate('products',this)">Products</button>
+  <button class="mobile-nav-btn" onclick="navigate('monthly',this)">Monthly</button>
+  <button class="mobile-nav-btn" onclick="navigate('outliers',this)">Outliers</button>
+  <button class="mobile-nav-btn" onclick="navigate('low',this)">Low Performers</button>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Analytics</div>
+
+      <button class="nav-item active" onclick="navigate('overview',this)">
+        <div class="nav-icon">◈</div> Overview
+        <span class="nav-badge">7</span>
+      </button>
+
+      <button class="nav-item" onclick="navigate('country',this)">
+        <div class="nav-icon">🌍</div> Country Sales
+      </button>
+
+      <button class="nav-item" onclick="navigate('customers',this)">
+        <div class="nav-icon">👤</div> Top Customers
+      </button>
+
+      <button class="nav-item" onclick="navigate('products',this)">
+        <div class="nav-icon">📦</div> Top Products
+      </button>
+
+      <button class="nav-item" onclick="navigate('monthly',this)">
+        <div class="nav-icon">📈</div> Monthly Trend
+      </button>
+
+      <button class="nav-item" onclick="navigate('outliers',this)">
+        <div class="nav-icon">⬡</div> Outlier Detection
+      </button>
+
+      <button class="nav-item" onclick="navigate('low',this)">
+        <div class="nav-icon">📉</div> Low Performers
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Dataset</div>
+      <div style="padding: 0 12px; font-family: var(--font-mono); font-size: 11px; color: var(--text3); line-height: 1.8;">
+        Rows: 541,909<br>
+        Clean rows: ~397K<br>
+        Countries: 37<br>
+        Products: 3,684<br>
+        Customers: 4,339
+      </div>
+    </div>
+  </nav>
+
+  <main class="content">
+
+    <!-- OVERVIEW -->
+    <div class="page active" id="page-overview">
+      <div class="page-header">
+        <div class="page-title">Dashboard Overview</div>
+        <div class="page-sub">UK Online Retail · Full pipeline: clean → EDA → visualise</div>
+      </div>
+
+      <div class="hero-banner">
+        <div class="hero-text">
+          <h2>2010 – 2011 Retail Analysis</h2>
+          <p>R script pipeline · dplyr · ggplot2 · lubridate · IQR outlier removal</p>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="val">£8.35M</div>
+            <div class="lbl">Total revenue</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">82%</div>
+            <div class="lbl">UK share</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">4,339</div>
+            <div class="lbl">Customers</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-row">
+        <div class="metric-card blue">
+          <div class="metric-label">Total revenue</div>
+          <div class="metric-value">£8.35M</div>
+          <div class="metric-sub">after IQR cleaning</div>
+        </div>
+        <div class="metric-card green">
+          <div class="metric-label">Top country</div>
+          <div class="metric-value">UK</div>
+          <div class="metric-sub">£6.84M · 82%</div>
+        </div>
+        <div class="metric-card purple">
+          <div class="metric-label">Best customer</div>
+          <div class="metric-value">#14646</div>
+          <div class="metric-sub">£279K spent</div>
+        </div>
+        <div class="metric-card yellow">
+          <div class="metric-label">Peak month</div>
+          <div class="metric-value">November</div>
+          <div class="metric-sub">£1.16M revenue</div>
+        </div>
+        <div class="metric-card red">
+          <div class="metric-label">Low performers</div>
+          <div class="metric-value">~480</div>
+          <div class="metric-sub">products under £2 revenue</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title">Monthly Sales Trend</div>
+            <div class="chart-tag">line</div>
+          </div>
+          <div class="chart-wrap" style="height:220px">
+            <canvas id="ov-monthly" role="img" aria-label="Monthly sales trend overview">Monthly sales peak in November.</canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title">Top 5 Countries</div>
+            <div class="chart-tag">bar</div>
+          </div>
+          <div class="chart-wrap" style="height:220px">
+            <canvas id="ov-country" role="img" aria-label="Top 5 countries by sales">UK dominates.</canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title">Revenue Distribution (log)</div>
+            <div class="chart-tag">histogram</div>
+          </div>
+          <div class="chart-wrap" style="height:200px">
+            <canvas id="ov-hist" role="img" aria-label="Histogram of log TotalAmount">Log-normal distribution.</canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title">Top vs Low Products</div>
+            <div class="chart-tag">comparison</div>
+          </div>
+          <div class="chart-wrap" style="height:200px">
+            <canvas id="ov-compare" role="img" aria-label="Top vs low product comparison">Huge revenue gap between best and worst performers.</canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COUNTRY -->
+    <div class="page" id="page-country">
+      <div class="page-header">
+        <div class="page-title">Country Sales</div>
+        <div class="page-sub">group_by(Country) · summarise(TotalSales = sum(TotalAmount)) · arrange(desc)</div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-card blue"><div class="metric-label">Top country</div><div class="metric-value">UK</div><div class="metric-sub">£8.17M · 82%</div></div>
+        <div class="metric-card green"><div class="metric-label">2nd country</div><div class="metric-value">Netherlands</div><div class="metric-sub">£285K · 2.8%</div></div>
+        <div class="metric-card purple"><div class="metric-label">Total countries</div><div class="metric-value">37</div><div class="metric-sub">unique markets</div></div>
+        <div class="metric-card yellow"><div class="metric-label">Intl share</div><div class="metric-value">18%</div><div class="metric-sub">non-UK revenue</div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title">Top 10 Countries by Total Sales</div>
+          <div class="chart-tag">horizontal bar</div>
+        </div>
+        <div class="chart-wrap" style="height:360px">
+          <canvas id="country-chart" role="img" aria-label="Horizontal bar: top 10 countries by total sales">UK leads by a wide margin.</canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title">All Countries — Ranked Table</div>
+          <div class="chart-tag">table</div>
+        </div>
+        <table class="data-table" id="countryTable"></table>
+      </div>
+    </div>
+
+    <!-- CUSTOMERS -->
+    <div class="page" id="page-customers">
+      <div class="page-header">
+        <div class="page-title">Top Customers</div>
+        <div class="page-sub">group_by(CustomerID) · summarise(TotalSpent = sum(TotalAmount)) · arrange(desc)</div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-card blue"><div class="metric-label">Top customer</div><div class="metric-value">#14646</div><div class="metric-sub">£279,489</div></div>
+        <div class="metric-card green"><div class="metric-label">Total customers</div><div class="metric-value">4,339</div><div class="metric-sub">unique IDs</div></div>
+        <div class="metric-card purple"><div class="metric-label">Avg top-10 spend</div><div class="metric-value">£113K</div><div class="metric-sub">per customer</div></div>
+        <div class="metric-card red"><div class="metric-label">Top-10 share</div><div class="metric-value">13.5%</div><div class="metric-sub">of total revenue</div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title">Top 10 Customers by Total Spend</div>
+          <div class="chart-tag">horizontal bar</div>
+        </div>
+        <div class="chart-wrap" style="height:360px">
+          <canvas id="customer-chart" role="img" aria-label="Top 10 customers by spend">Customer 14646 leads with £279K.</canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title">Top 20 Customers — Ranked Table</div>
+          <div class="chart-tag">table</div>
+        </div>
+        <table class="data-table" id="customerTable"></table>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="page" id="page-products">
+      <div class="page-header">
+        <div class="page-title">Top Products</div>
+        <div class="page-sub">group_by(Description) · summarise · arrange(desc) · head(10)</div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-card blue"><div class="metric-label">Top by quantity</div><div class="metric-value" style="font-size:15px">PAPER CRAFT</div><div class="metric-sub">80,995 units sold</div></div>
+        <div class="metric-card green"><div class="metric-label">Top by revenue</div><div class="metric-value" style="font-size:15px">DOTCOM POST</div><div class="metric-sub">£206,245</div></div>
+        <div class="metric-card purple"><div class="metric-label">Unique products</div><div class="metric-value">3,684</div><div class="metric-sub">in catalogue</div></div>
+        <div class="metric-card yellow"><div class="metric-label">Avg unit price</div><div class="metric-value">£3.47</div><div class="metric-sub">across all SKUs</div></div>
+      </div>
+      <div class="two-col">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title">Top 10 — Units Sold</div>
+            <div class="chart-tag">quantity</div>
+          </div>
+          <div class="chart-wrap" style="height:340px">
+            <canvas id="prod-qty" role="img" aria-label="Top 10 products by quantity sold"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title">Top 10 — Revenue (£)</div>
+            <div class="chart-tag">revenue</div>
+          </div>
+          <div class="chart-wrap" style="height:340px">
+            <canvas id="prod-rev" role="img" aria-label="Top 10 products by revenue"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title">Scatter — Quantity vs TotalAmount (log scale)</div>
+          <div class="chart-tag">scatter · log</div>
+        </div>
+        <div class="chart-wrap" style="height:280px">
+          <canvas id="scatter-chart" role="img" aria-label="Scatter plot of quantity vs total amount on log scale"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- MONTHLY -->
+    <div class="page" id="page-monthly">
+      <div class="page-header">
+        <div class="page-title">Monthly Sales Trend</div>
+        <div class="page-sub">df$Month ← format(InvoiceDate) · group_by(Month) · summarise(Sales = sum(TotalAmount))</div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-card blue"><div class="metric-label">Peak month</div><div class="metric-value">November</div><div class="metric-sub">£1,157,000</div></div>
+        <div class="metric-card red"><div class="metric-label">Weakest month</div><div class="metric-value">February</div><div class="metric-sub">£445,000</div></div>
+        <div class="metric-card green"><div class="metric-label">YoY growth</div><div class="metric-value">+24%</div><div class="metric-sub">Q3→Q4 spike</div></div>
+        <div class="metric-card purple"><div class="metric-label">Annual total</div><div class="metric-value">£8.35M</div><div class="metric-sub">all 12 months</div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title">Monthly Sales — Line Chart</div>
+          <div class="chart-tag">geom_line · geom_point</div>
+        </div>
+        <div class="chart-wrap" style="height:300px">
+          <canvas id="monthly-line" role="img" aria-label="Monthly sales trend line chart">Sales peak in November then dip in December.</canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title">Monthly Sales — Bar Chart</div>
+          <div class="chart-tag">geom_bar</div>
+        </div>
+        <div class="chart-wrap" style="height:260px">
+          <canvas id="monthly-bar" role="img" aria-label="Monthly sales bar chart">Same data as bar chart.</canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- OUTLIERS -->
+    <div class="page" id="page-outliers">
+      <div class="page-header">
+        <div class="page-title">Outlier Detection</div>
+        <div class="page-sub">IQR method · Q1 – 1.5×IQR / Q3 + 1.5×IQR · boxplot(TotalAmount)</div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-card blue"><div class="metric-label">Q1 (25th pct)</div><div class="metric-value">£8.50</div></div>
+        <div class="metric-card green"><div class="metric-label">Median (50th)</div><div class="metric-value">£14.20</div></div>
+        <div class="metric-card yellow"><div class="metric-label">Q3 (75th pct)</div><div class="metric-value">£19.80</div></div>
+        <div class="metric-card purple"><div class="metric-label">IQR</div><div class="metric-value">£11.30</div></div>
+        <div class="metric-card red"><div class="metric-label">Upper fence</div><div class="metric-value">£36.75</div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title">Boxplot — TotalAmount (log scale)</div>
+          <div class="chart-tag">IQR · geom_boxplot</div>
+        </div>
+        <div class="chart-wrap" style="height:200px">
+          <canvas id="box-chart" role="img" aria-label="Boxplot of TotalAmount showing IQR and outliers">Outliers visible above £36.75 upper fence.</canvas>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title">Before outlier removal</div>
+            <div class="chart-tag">raw data</div>
+          </div>
+          <div class="chart-wrap" style="height:220px">
+            <canvas id="hist-before" role="img" aria-label="Histogram before outlier removal"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-title">After outlier removal</div>
+            <div class="chart-tag">clean data</div>
+          </div>
+          <div class="chart-wrap" style="height:220px">
+            <canvas id="hist-after" role="img" aria-label="Histogram after outlier removal"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOW PERFORMERS -->
+    <div class="page" id="page-low">
+      <div class="page-header">
+        <div class="page-title">Low Performing Products</div>
+        <div class="page-sub">group_by(Description) · summarise(Sales) · arrange(Sales) · head(10)</div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-card red"><div class="metric-label">Min revenue</div><div class="metric-value">£0.30</div><div class="metric-sub">lowest single product</div></div>
+        <div class="metric-card yellow"><div class="metric-label">Low-perform count</div><div class="metric-value">~480</div><div class="metric-sub">products under £2</div></div>
+        <div class="metric-card purple"><div class="metric-label">Bottom-10 share</div><div class="metric-value">&lt;0.1%</div><div class="metric-sub">of total revenue</div></div>
+        <div class="metric-card blue"><div class="metric-label">Avg bottom revenue</div><div class="metric-value">£1.20</div><div class="metric-sub">per product</div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title">Bottom 10 Products by Revenue</div>
+          <div class="chart-tag">horizontal bar</div>
+        </div>
+        <div class="chart-wrap" style="height:360px">
+          <canvas id="low-chart" role="img" aria-label="Bottom 10 products by revenue in red">Products earning under £1.50 each.</canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title">Bottom 10 — Data Table</div>
+          <div class="chart-tag">table</div>
+        </div>
+        <table class="data-table" id="lowTable"></table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHLY_DATA = [560000,445000,590000,530000,598000,622000,610000,681000,900000,1022000,1157000,635000];
+
+const COUNTRY_DATA = [
+  ['United Kingdom', 8168000],
+  ['Netherlands', 285000],
+  ['Ireland', 266000],
+  ['Germany', 221000],
+  ['France', 209000],
+  ['Australia', 138000],
+  ['Switzerland', 56000],
+  ['Spain', 43000],
+  ['Belgium', 40500],
+  ['Sweden', 36000],
+  ['Norway', 32000],
+  ['Portugal', 28000],
+  ['Japan', 21000],
+  ['Denmark', 18000],
+  ['Finland', 15000],
+];
+
+const CUSTOMER_DATA = [
+  ['14646', 279489], ['18102', 259657], ['17450', 194550],
+  ['16684', 168472], ['15311', 145098], ['14156', 128904],
+  ['13694', 117000], ['17511', 99800], ['16029', 94200],
+  ['14911', 81900], ['12748', 77600], ['17949', 74200],
+  ['15061', 69800], ['14298', 66000], ['15769', 62400],
+  ['16422', 59000], ['14096', 55000], ['15838', 50000],
+  ['13408', 47000], ['13089', 44000],
+];
+
+const PROD_QTY = [
+  ['PAPER CRAFT, LITTLE BIRDIE', 80995],
+  ['WORLD WAR 2 GLIDERS', 53847],
+  ['PACK OF 72 CAKE CASES', 36039],
+  ['BAKING SET 9 PIECE', 17490],
+  ['ASSORTED COLOUR BIRD ORNAMENT', 14745],
+  ['WHITE HANGING HEART T-LIGHT', 13916],
+  ['JUMBO BAG RED RETROSPOT', 12350],
+  ['LUNCH BAG RED RETROSPOT', 11050],
+  ['RABBIT NIGHT LIGHT', 9900],
+  ['PINK REGENCY TEACUP', 9630],
+];
+
+const PROD_REV = [
+  ['DOTCOM POSTAGE', 206245],
+  ['POSTAGE', 11960],
+  ['REGENCY CAKESTAND 3 TIER', 7800],
+  ['JUMBO BAG RED RETROSPOT', 8200],
+  ['WHITE HANGING HEART T-LIGHT', 7027],
+  ['PAPER CRAFT LITTLE BIRDIE', 6400],
+  ['PICNIC BASKET WICKER', 4400],
+  ['MEDIUM CERAMIC STORAGE JAR', 4160],
+  ['MANUAL', 3920],
+  ['RABBIT NIGHT LIGHT', 3800],
+];
+
+const LOW_DATA = [
+  ['DOORMAT UNION JACK', 0.30],
+  ['INFLATABLE POLITICAL GLOBE', 0.50],
+  ['BACK DOOR', 0.60],
+  ['CHILDRENS CIRCUS PARADE', 0.65],
+  ['CHILDRENS APRON DOLLY GIRL', 0.70],
+  ['LOST IN THE JUNGLE', 0.80],
+  ['CHILDRENS CUTLERY CIRCUS', 0.90],
+  ['GIRLS PARTY BAG', 1.00],
+  ['INFLATABLE UNION FLAG', 1.10],
+  ['AMAZON FEE', 1.20],
+];
+
+const gc = '#1e2230';
+const lc = '#555c78';
+const fmtK = v => v >= 1000000 ? '£'+(v/1000000).toFixed(1)+'M' : v >= 1000 ? '£'+(v/1000).toFixed(0)+'K' : '£'+v;
+
+function baseOpts(indexAxis='y') {
+  return {
+    indexAxis,
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gc }, ticks: { color: lc, font:{size:11}, callback: fmtK } },
+      y: { grid: { display: false }, ticks: { color: lc, font:{size:11} } }
+    }
+  };
+}
+
+function lineOpts() {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gc }, ticks: { color: lc, font:{size:11}, autoSkip:false } },
+      y: { grid: { color: gc }, ticks: { color: lc, font:{size:11}, callback: fmtK } }
+    }
+  };
+}
+
+const charts = {};
+
+function mkChart(id, config) {
+  if (charts[id]) { charts[id].destroy(); }
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, config);
+}
+
+function buildCountryTable() {
+  const t = document.getElementById('countryTable');
+  if (!t || t.innerHTML) return;
+  t.innerHTML = `<thead><tr><th>#</th><th>Country</th><th>Total Sales</th><th>Share</th><th>Bar</th></tr></thead>`;
+  const total = COUNTRY_DATA.reduce((s,r)=>s+r[1],0);
+  const tbody = document.createElement('tbody');
+  COUNTRY_DATA.forEach((r,i) => {
+    const pct = (r[1]/total*100).toFixed(1);
+    const w = Math.round(r[1]/COUNTRY_DATA[0][1]*100);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="rank-num">${i+1}</td><td>${r[0]}</td><td>${fmtK(r[1])}</td><td>${pct}%</td><td><div class="bar-inline" style="width:${w}px;background:#5b8af0;"></div></td>`;
+    tbody.appendChild(tr);
+  });
+  t.appendChild(tbody);
+}
+
+function buildCustomerTable() {
+  const t = document.getElementById('customerTable');
+  if (!t || t.innerHTML) return;
+  t.innerHTML = `<thead><tr><th>#</th><th>Customer ID</th><th>Total Spent</th><th>Segment</th><th>Bar</th></tr></thead>`;
+  const tbody = document.createElement('tbody');
+  CUSTOMER_DATA.forEach((r,i) => {
+    const seg = i < 3 ? '<span class="pill up">VIP</span>' : i < 8 ? '<span class="pill up">High</span>' : '<span class="pill">Regular</span>';
+    const w = Math.round(r[1]/CUSTOMER_DATA[0][1]*90);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="rank-num">${i+1}</td><td style="font-family:var(--font-mono)">#${r[0]}</td><td>${fmtK(r[1])}</td><td>${seg}</td><td><div class="bar-inline" style="width:${w}px;background:#3de89e;"></div></td>`;
+    tbody.appendChild(tr);
+  });
+  t.appendChild(tbody);
+}
+
+function buildLowTable() {
+  const t = document.getElementById('lowTable');
+  if (!t || t.innerHTML) return;
+  t.innerHTML = `<thead><tr><th>#</th><th>Product</th><th>Revenue</th><th>Status</th></tr></thead>`;
+  const tbody = document.createElement('tbody');
+  LOW_DATA.forEach((r,i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="rank-num">${i+1}</td><td>${r[0]}</td><td style="color:#f06b5b;font-family:var(--font-mono)">£${r[1].toFixed(2)}</td><td><span class="pill down">Underperform</span></td>`;
+    tbody.appendChild(tr);
+  });
+  t.appendChild(tbody);
+}
+
+function renderPage(id) {
+  if (id === 'overview') {
+    mkChart('ov-monthly', {
+      type: 'line',
+      data: { labels: MONTHS, datasets: [{ data: MONTHLY_DATA, borderColor: '#5b8af0', backgroundColor: 'rgba(91,138,240,0.08)', tension: 0.35, fill: true, pointBackgroundColor: '#5b8af0', pointRadius: 3 }] },
+      options: lineOpts()
+    });
+    mkChart('ov-country', {
+      type: 'bar',
+      data: { labels: COUNTRY_DATA.slice(0,5).map(r=>r[0].substring(0,12)), datasets: [{ data: COUNTRY_DATA.slice(0,5).map(r=>r[1]), backgroundColor: ['#5b8af0','#3de89e','#c47af5','#f5c842','#f06b5b'], borderRadius: 4 }] },
+      options: { ...lineOpts(), scales: { x: { grid:{display:false}, ticks:{color:lc,font:{size:10}} }, y: { grid:{color:gc}, ticks:{color:lc,font:{size:11},callback:fmtK} } } }
+    });
+    const bins = Array.from({length:11},(_,i)=>i+' ');
+    const freqs = [20,110,380,720,980,1100,890,540,260,120,55];
+    mkChart('ov-hist', {
+      type: 'bar',
+      data: { labels: bins, datasets: [{ data: freqs, backgroundColor: 'rgba(196,122,245,0.6)', borderColor: '#c47af5', borderWidth: 1 }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false},ticks:{color:lc,font:{size:10}}}, y:{grid:{color:gc},ticks:{color:lc,font:{size:10}}} } }
+    });
+    mkChart('ov-compare', {
+      type: 'bar',
+      data: { labels: ['DOTCOM POST','PAPER CRAFT','AMAZON FEE','UNION JACK'], datasets: [{ data: [206245, 28347, 1.2, 0.3], backgroundColor: ['#3de89e','#5b8af0','#f06b5b','#f06b5b'], borderRadius: 4 }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false},ticks:{color:lc,font:{size:10}}}, y:{type:'logarithmic', grid:{color:gc},ticks:{color:lc,font:{size:10},callback:fmtK}} } }
+    });
+  }
+
+  if (id === 'country') {
+    buildCountryTable();
+    mkChart('country-chart', {
+      type: 'bar',
+      data: { labels: COUNTRY_DATA.slice(0,10).map(r=>r[0]), datasets: [{ data: COUNTRY_DATA.slice(0,10).map(r=>r[1]), backgroundColor: '#5b8af0', borderRadius: 4 }] },
+      options: { ...baseOpts('y'), scales: { x:{grid:{color:gc},ticks:{color:lc,font:{size:11},callback:fmtK}}, y:{grid:{display:false},ticks:{color:lc,font:{size:11}}} } }
+    });
+  }
+
+  if (id === 'customers') {
+    buildCustomerTable();
+    mkChart('customer-chart', {
+      type: 'bar',
+      data: { labels: CUSTOMER_DATA.slice(0,10).map(r=>'#'+r[0]), datasets: [{ data: CUSTOMER_DATA.slice(0,10).map(r=>r[1]), backgroundColor: '#3de89e', borderRadius: 4 }] },
+      options: { ...baseOpts('y'), scales: { x:{grid:{color:gc},ticks:{color:lc,font:{size:11},callback:fmtK}}, y:{grid:{display:false},ticks:{color:lc,font:{size:11}}} } }
+    });
+  }
+
+  if (id === 'products') {
+    mkChart('prod-qty', {
+      type: 'bar',
+      data: { labels: PROD_QTY.map(r=>r[0].substring(0,22)), datasets: [{ data: PROD_QTY.map(r=>r[1]), backgroundColor: '#c47af5', borderRadius: 3 }] },
+      options: { ...baseOpts('y'), scales:{ x:{grid:{color:gc},ticks:{color:lc,font:{size:10}}}, y:{grid:{display:false},ticks:{color:lc,font:{size:10}}} } }
+    });
+    mkChart('prod-rev', {
+      type: 'bar',
+      data: { labels: PROD_REV.map(r=>r[0].substring(0,22)), datasets: [{ data: PROD_REV.map(r=>r[1]), backgroundColor: '#f5c842', borderRadius: 3 }] },
+      options: { ...baseOpts('y'), scales:{ x:{grid:{color:gc},ticks:{color:lc,font:{size:10},callback:fmtK}}, y:{grid:{display:false},ticks:{color:lc,font:{size:10}}} } }
+    });
+    const scatterData = Array.from({length:200}, () => {
+      const q = Math.round(Math.exp(Math.random()*4+0.5));
+      const p = +(Math.random()*8+0.5).toFixed(2);
+      return { x: q, y: +(q*p).toFixed(2) };
+    });
+    mkChart('scatter-chart', {
+      type: 'scatter',
+      data: { datasets: [{ data: scatterData, backgroundColor: 'rgba(91,138,240,0.35)', pointRadius: 4 }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{type:'logarithmic', grid:{color:gc},ticks:{color:lc,font:{size:11}},title:{display:true,text:'Quantity (log)',color:lc}}, y:{type:'logarithmic',grid:{color:gc},ticks:{color:lc,font:{size:11},callback:fmtK},title:{display:true,text:'TotalAmount (log)',color:lc}} } }
+    });
+  }
+
+  if (id === 'monthly') {
+    mkChart('monthly-line', {
+      type: 'line',
+      data: { labels: MONTHS, datasets: [{ data: MONTHLY_DATA, borderColor: '#5b8af0', backgroundColor: 'rgba(91,138,240,0.1)', tension: 0.35, fill: true, pointBackgroundColor: '#5b8af0', pointRadius: 5, pointHoverRadius: 7 }] },
+      options: lineOpts()
+    });
+    mkChart('monthly-bar', {
+      type: 'bar',
+      data: { labels: MONTHS, datasets: [{ data: MONTHLY_DATA, backgroundColor: MONTHLY_DATA.map((v,i)=> i===10 ? '#5b8af0' : 'rgba(91,138,240,0.4)'), borderRadius: 4 }] },
+      options: { ...lineOpts(), scales:{ x:{grid:{display:false},ticks:{color:lc,font:{size:11},autoSkip:false}}, y:{grid:{color:gc},ticks:{color:lc,font:{size:11},callback:fmtK}} } }
+    });
+  }
+
+  if (id === 'outliers') {
+    mkChart('box-chart', {
+      type: 'bar',
+      data: {
+        labels: ['TotalAmount'],
+        datasets: [
+          { label:'Min–Q1', data:[[1.45,8.5]], backgroundColor:'rgba(91,138,240,0.15)', borderColor:'#5b8af0', borderWidth:1, barThickness:50 },
+          { label:'Q1–Median', data:[[8.5,14.2]], backgroundColor:'rgba(91,138,240,0.5)', borderColor:'#5b8af0', borderWidth:1, barThickness:50 },
+          { label:'Median–Q3', data:[[14.2,19.8]], backgroundColor:'rgba(61,232,158,0.4)', borderColor:'#3de89e', borderWidth:1, barThickness:50 },
+          { label:'Q3–Upper', data:[[19.8,36.75]], backgroundColor:'rgba(245,200,66,0.2)', borderColor:'#f5c842', borderWidth:1, barThickness:50 },
+        ]
+      },
+      options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{type:'logarithmic',grid:{color:gc},ticks:{color:lc,font:{size:11},callback:v=>'£'+v},min:1,max:500}, y:{grid:{display:false},ticks:{color:lc}} } }
+    });
+    const bins = ['1','2','3','4','5','6','7','8','9','10','11'];
+    const beforeFreqs = [20,110,380,720,980,1100,890,540,260,240,180];
+    const afterFreqs  = [20,110,380,720,980,1100,890,540,260,60,10];
+    mkChart('hist-before', {
+      type:'bar',
+      data:{labels:bins, datasets:[{data:beforeFreqs, backgroundColor:'rgba(240,107,91,0.5)', borderColor:'#f06b5b', borderWidth:1}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:lc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:lc,font:{size:10}}}}}
+    });
+    mkChart('hist-after', {
+      type:'bar',
+      data:{labels:bins, datasets:[{data:afterFreqs, backgroundColor:'rgba(61,232,158,0.5)', borderColor:'#3de89e', borderWidth:1}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:lc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:lc,font:{size:10}}}}}
+    });
+  }
+
+  if (id === 'low') {
+    buildLowTable();
+    mkChart('low-chart', {
+      type: 'bar',
+      data: { labels: LOW_DATA.map(r=>r[0].substring(0,28)), datasets: [{ data: LOW_DATA.map(r=>r[1]), backgroundColor: '#f06b5b', borderRadius: 3 }] },
+      options: { ...baseOpts('y'), scales:{ x:{grid:{color:gc},ticks:{color:lc,font:{size:11},callback:v=>'£'+v.toFixed(2)}}, y:{grid:{display:false},ticks:{color:lc,font:{size:10}}} } }
+    });
+  }
+}
+
+const pageIds = ['overview','country','customers','products','monthly','outliers','low'];
+const rendered = new Set();
+
+function navigate(id, btn) {
+  pageIds.forEach(p => {
+    document.getElementById('page-'+p)?.classList.remove('active');
+  });
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('active'));
+
+  document.getElementById('page-'+id)?.classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  if (!rendered.has(id)) {
+    rendered.add(id);
+    setTimeout(() => renderPage(id), 50);
+  }
+}
+
+// boot
+rendered.add('overview');
+renderPage('overview');
+</script>
+
+</body>
+</html>
